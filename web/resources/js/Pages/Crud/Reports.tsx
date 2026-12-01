@@ -7,7 +7,7 @@ import { FormField } from '../../Components/ui/FormField';
 import { Button } from '../../Components/ui/Button';
 import { ActionIcon } from '../../Components/ui/ActionIcon';
 
-type Report = 'jobs' | 'fundis' | 'clients' | 'value';
+type Report = 'jobs' | 'fundis' | 'clients' | 'value' | 'outcomes' | 'performance';
 type Filters = { report: Report; from: string; to: string };
 interface Props {
     navigation: NavItem[];
@@ -49,7 +49,7 @@ export default function Reports({ navigation, filters, definitions, summary, rec
     return <Layout navigation={navigation}>
         <Head title="Admin reports" />
         <div className="flex flex-wrap items-center justify-between gap-4">
-            <div><h1 className="text-balance text-3xl font-semibold">Reports</h1><p className="mt-2 text-pretty text-gray-600">Explore jobs, people and fundi-reported work value.</p></div>
+            <div><h1 className="text-balance text-3xl font-semibold">Reports</h1><p className="mt-2 text-pretty text-gray-600">Explore job outcomes, fundi performance, people and reported work value.</p></div>
             <a href={exportUrl} className={buttonClass}><Download aria-hidden="true" className="mr-2 inline size-4" />Export {definition.label.toLowerCase()} CSV</a>
         </div>
         <FiltersForm key={JSON.stringify(filters)} filters={filters} definitions={definitions} />

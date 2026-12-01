@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Services\AdminReports;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class ReportRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'report' => ['required', Rule::in(['jobs', 'fundis', 'clients', 'value'])],
+            'report' => ['required', Rule::in(array_keys(AdminReports::DEFINITIONS))],
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
         ];

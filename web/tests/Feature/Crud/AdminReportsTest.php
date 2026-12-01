@@ -2,8 +2,13 @@
 
 use App\Models\Job;
 use App\Models\JobCompletionReport;
+use App\Models\JobOffer;
+use App\Models\Property;
+use App\Models\Suburb;
 use App\Models\TradieCategory;
+use App\Models\TradieCompany;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -85,4 +90,75 @@ it('shows an empty report with zero value and sensible default dates', function 
     $this->actingAs($this->admin)->get('/admin/reports')->assertInertia(fn (Assert $page) => $page
         ->where('filters.from', '2026-11-01')->where('filters.to', '2026-11-30')
         ->where('summary.reported_value_cents', 0)->where('records.total', 0));
+});
+
+it('groups current job outcomes by area and trade without double counting', function () {
+    $area = Suburb::factory()->create(['name' => 'Kilimani']);
+    $property = Property::factory()->create(['suburb_id' => $area->id]);
+    $company = TradieCompany::factory()->create();
+    foreach (['completed', 'confirmed', 'cancelled', 'disputed', 'pending_dispatch', 'assigned', 'in_progress'] as $status) {
+        Job::factory()->recycle($this->category)->create([
+            'property_id' => $property->id, 'status' => $status,
+            'created_at' => '2026-11-01 00:00:00',
+            'assigned_tradie_company_id' => in_array($status, ['assigned', 'in_progress']) ? $company->id : null,
+        ]);
+    }
+    Job::factory()->recycle($this->category)->create(['property_id' => $property->id, 'created_at' => '2026-12-01 00:00:00']);
+    $expected = ['Kilimani', $this->category->name, '7', '2', '1', '1', '1', '2'];
+    $query = http_build_query($this->period + ['report' => 'outcomes']);
+    $this->actingAs($this->admin)->get('/admin/reports?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('records.total', 1)->where('records.data.0.cells', $expected));
+    $csv = $this->get('/admin/reports/export?'.$query)->assertOk()->streamedContent();
+    $lines = preg_split('/\r?\n/', trim($csv));
+    expect(str_getcsv($lines[1], escape: ''))->toBe($expected);
+});
+
+it('paginates grouped outcomes and exports every area', function () {
+    for ($i = 0; $i < 26; $i++) {
+        $area = Suburb::factory()->create(['name' => 'Report area '.$i]);
+        $property = Property::factory()->create(['suburb_id' => $area->id]);
+        Job::factory()->recycle($this->category)->create(['property_id' => $property->id, 'created_at' => '2026-11-30 23:59:59']);
+    }
+    $query = http_build_query($this->period + ['report' => 'outcomes']);
+    $this->actingAs($this->admin)->get('/admin/reports?'.$query)->assertInertia(fn (Assert $page) => $page
+        ->where('records.total', 26)->has('records.data', 25));
+    $csv = $this->get('/admin/reports/export?'.$query)->assertOk()->streamedContent();
+    expect(substr_count($csv, 'Report area '))->toBe(26);
+});
+
+it('calculates fundi performance from dated offers and completion reports without multiplying sums', function () {
+    $user = User::factory()->tradie()->create(['first_name' => 'Amina', 'last_name' => 'Otieno', 'created_at' => '2026-10-01']);
+    $company = TradieCompany::factory()->create(['owner_user_id' => $user->id, 'business_name' => 'Amina Repairs', 'rating_average' => 4.5, 'rating_count' => 2]);
+    foreach (['accepted', 'accepted', 'declined', 'expired', 'offered', 'pending', 'superseded'] as $index => $status) {
+        $offeredAt = $index === 1 ? '2026-11-30 23:59:59' : '2026-11-01 00:00:00';
+        JobOffer::factory()->recycle($this->category)->create([
+            'tradie_company_id' => $company->id, 'status' => $status,
+            'offered_at' => $offeredAt,
+            'accepted_at' => $status === 'accepted' ? Carbon::parse($offeredAt)->addMinutes($index === 0 ? 2 : 4) : null,
+        ]);
+    }
+    foreach (['2026-10-31 23:59:59', '2026-12-01 00:00:00'] as $outside) {
+        JobOffer::factory()->recycle($this->category)->accepted()->create(['tradie_company_id' => $company->id, 'offered_at' => $outside]);
+        JobCompletionReport::factory()->recycle($this->category)->create(['tradie_company_id' => $company->id, 'submitted_by_user_id' => $user->id, 'submitted_at' => $outside, 'invoice_total_cents' => 99999]);
+    }
+    foreach (['2026-11-01 00:00:00' => 15001, '2026-11-30 23:59:59' => 20002] as $date => $cents) {
+        JobCompletionReport::factory()->recycle($this->category)->create(['tradie_company_id' => $company->id, 'submitted_by_user_id' => $user->id, 'submitted_at' => $date, 'invoice_total_cents' => $cents]);
+    }
+    $expected = ['Amina Otieno', 'Amina Repairs', '5', '2', '1', '1', '40.0', '3.0', '2', '350.03', '4.50', '2'];
+    $query = http_build_query($this->period + ['report' => 'performance']);
+    $this->actingAs($this->admin)->get('/admin/reports?'.$query)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('records.total', 1)->where('records.data.0.cells', $expected));
+    $csv = $this->get('/admin/reports/export?'.$query)->assertOk()->streamedContent();
+    $lines = preg_split('/\r?\n/', trim($csv));
+    expect(str_getcsv($lines[1], escape: ''))->toBe($expected)
+        ->and($lines[0])->not->toContain('Africa/Nairobi');
+});
+
+it('shows no-activity fundis without inventing rates and excludes accounts added after the period', function () {
+    User::factory()->tradie()->create(['first_name' => 'Solo', 'last_name' => 'Fundi', 'created_at' => '2026-01-01']);
+    User::factory()->tradie()->create(['created_at' => '2026-12-01']);
+    $query = http_build_query($this->period + ['report' => 'performance']);
+    $this->actingAs($this->admin)->get('/admin/reports?'.$query)->assertInertia(fn (Assert $page) => $page
+        ->where('records.total', 1)
+        ->where('records.data.0.cells', ['Solo Fundi', 'Independent', '0', '0', '0', '0', 'N/A', 'N/A', '0', '0.00', 'Unrated', '0']));
 });

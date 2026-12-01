@@ -61,13 +61,30 @@ Discovery maps load automatically with fundi results; pin-editing forms retain t
 
 Active admins can open **Reports** at `/admin/reports` and download `/admin/reports/export`. Clients, fundis and suspended admins cannot access either endpoint. This is a read-only reporting feature; it adds no database tables or external services.
 
-The `report` query parameter accepts `jobs`, `fundis`, `clients` or `value`. `from` and `to` accept YYYY-MM-DD, with the end date on or after the start date. Defaults cover the last 30 calendar days including today. Dates include both boundary days in the demo's Africa/Nairobi timezone.
+The `report` query parameter accepts `jobs`, `fundis`, `clients`, `value`, `outcomes` or `performance`. `from` and `to` accept YYYY-MM-DD, with the end date on or after the start date. Defaults cover the last 30 calendar days including today. Dates include both boundary days in the demo's Africa/Nairobi timezone.
 
 - Jobs: records created during the period, with client, current assigned fundi, trade and current status.
 - Fundis: tradie user accounts created during the period, including those with no business/profile, with current optional business details, status and ratings.
 - Clients: member accounts created during the period, with contact details, current status and property count.
 - Reported job value: completion reports submitted during the period, showing job, fundi, client, current job status and invoice total in KES. Totals sum integer `invoice_total_cents`; they include disputed jobs and are not collected payments or platform revenue. Historical reports are retained when a related account is deleted, with unavailable contact names labelled accordingly.
 
-Summary cards use the same period across all four reports. Account lists exclude soft-deleted users. Statuses, ratings and property counts are current snapshots, not reconstructions of their state at the period end. Screen tables paginate by 25 rows. CSV downloads include all filtered rows in the same order and columns, with dates in the filename, timezone in the date column heading and a UTF-8 marker for Excel. Exports use bounded database chunks, protect spreadsheet formula cells and contain only the displayed report columns, not credentials or private document paths.
+Summary cards show the same four platform totals for the selected period across all report views. Account lists exclude soft-deleted users. Statuses, ratings and property counts are current snapshots, not reconstructions of their state at the period end. Screen tables paginate by 25 rows. CSV downloads include all filtered rows in the same order and columns, with dates in the filename, timezone in date column headings where present and a UTF-8 marker for Excel. Exports use bounded database chunks, protect spreadsheet formula cells and contain only the displayed report columns, not credentials or private document paths.
 
 To use: sign in as admin, open Reports, select a report and dates, then Apply filters. Export downloads the currently applied report, not unsubmitted filter changes. No migration or reseed is required; after pulling, run `npm run build` from `web` and restart the app if necessary.
+
+
+### Job outcomes and fundi performance
+
+Added on 1 December 2026, following the owner-approved reporting priorities. Select **Job outcomes** or **Fundi performance** from the existing Report menu, apply dates and export CSV as usual. Both reports retain the same admin-only access and inclusive Nairobi date handling. No migration or reseed is required.
+
+**Job outcomes** groups jobs created within the period by the property's current area and the job's trade. Each row shows total jobs and five mutually exclusive current-state buckets: completed/confirmed, cancelled, disputed, open unassigned and open assigned. Open means all statuses outside completed, confirmed, cancelled and disputed; assignment uses `assigned_tradie_company_id`, so selecting a fundi or awaiting offer acceptance alone does not make a job assigned. Groups reflect current status, not the number of status-change events during the period. Area/trade IDs keep identically named locations or categories distinct. Outcome tables paginate groups, and CSV exports every group.
+
+**Fundi performance** includes non-deleted tradie accounts created before the end of the final day, including existing accounts predating the start date and independent fundis with no service profile or activity. Activity is calculated separately for each company, using the same definitions as the existing fundi performance portal:
+
+- Offers received: offered within the period, excluding pending and superseded offers; current offer status determines accepted, declined and expired counts.
+- Acceptance rate: accepted / received x 100, to one decimal place. With no qualifying offers, show N/A. Offers still awaiting a response remain in the denominator.
+- Average time to accept: mean stored `response_time_seconds` of accepted qualifying offers, expressed in minutes to one decimal place. Missing response times are excluded; no qualifying responses shows N/A. Acceptance may occur after the period because offers are selected by offered date.
+- Completions reported and reported value: completion reports submitted within the period, including disputed jobs. Invoice totals are summed in integer cents, independently of offer counts, then formatted in KES.
+- Current rating and review count: all-time company ratings, clearly labelled rather than restricted to the selected period. No reviews shows Unrated.
+
+These are read-only reports. They do not change dispatch scores, eligibility, job statuses or ratings. Platform value totals may include historical reports from deleted accounts, while the fundi performance account list excludes those accounts.

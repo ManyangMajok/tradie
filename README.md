@@ -14,7 +14,7 @@ Payments are simulated, emails go to the local log, files stay on local disk, an
 
 ## Admin reports
 
-Sign in as admin and choose **Reports**. View jobs, newly added fundis, newly added clients, and reported job value with inclusive date filters and CSV export. The screen shows 25 rows per page; downloads include all matching rows. Amounts use KES and represent fundi-reported invoice totals, including disputed work, rather than payments collected. Dates use Africa/Nairobi. See [report definitions](docs/CRUD.md#admin-reporting--approved-1-december-2026).
+Sign in as admin and choose **Reports**. View jobs, newly added fundis, newly added clients, reported job value, **job outcomes by area and trade**, and **fundi performance** with inclusive date filters and CSV export. Fundi performance shows offers, acceptance rates, time to accept, completions, reported value and current ratings. The screen shows 25 rows per page; downloads include all matching rows. Amounts use KES and represent fundi-reported invoice totals, including disputed work, rather than payments collected. Dates use Africa/Nairobi. See [report definitions](docs/CRUD.md#admin-reporting--approved-1-december-2026).
 
 For an existing checkout, pull `tradie-crud` and run `npm run build` inside `web`. Reporting needs no migration or reseeding.
 

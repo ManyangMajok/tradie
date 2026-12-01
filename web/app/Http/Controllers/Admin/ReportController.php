@@ -39,10 +39,14 @@ class ReportController extends Controller
             $stream = fopen('php://output', 'w');
             fwrite($stream, "\xEF\xBB\xBF"); // UTF-8 marker for Excel names and locations.
             $columns = AdminReports::DEFINITIONS[$report]['columns'];
-            $columns[array_key_last($columns)] .= ' ('.config('app.timezone').')';
+            if (in_array($report, ['jobs', 'fundis', 'clients', 'value'], true)) {
+                $columns[array_key_last($columns)] .= ' ('.config('app.timezone').')';
+            }
             fputcsv($stream, $columns, escape: '');
             // Bounded chunks retain eager loading and export all rows, not just a page.
-            foreach ($query->lazyByIdDesc(500) as $record) {
+            // Grouped outcome IDs are aggregate aliases and cannot be used in a WHERE clause.
+            $records = $report === 'outcomes' ? $query->orderByDesc('id')->lazy(500) : $query->lazyByIdDesc(500);
+            foreach ($records as $record) {
                 fputcsv($stream, array_map($reports->csvCell(...), $reports->row($report, $record)['cells']), escape: '');
             }
             fclose($stream);
