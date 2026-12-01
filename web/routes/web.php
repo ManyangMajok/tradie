@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountAccessController;
 use App\Http\Controllers\Admin\CrudController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterMemberPlanController;
@@ -41,6 +42,8 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::middleware(['auth', 'can:manage-records', 'throttle:120,1'])->prefix('admin')->group(function () {
     Route::get('/', [CrudController::class, 'dashboard'])->name('admin.dashboard');
+    Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('admin.reports.export');
     Route::prefix('{resource}')->whereIn('resource', array_keys(CrudResources::definitions()))->group(function () {
         Route::get('/', [CrudController::class, 'index']);
         Route::post('/{record}/password-link', [AccountAccessController::class, 'store'])->whereNumber('record')->middleware('throttle:10,1');

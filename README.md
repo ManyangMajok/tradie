@@ -12,6 +12,12 @@ The admin keeps full CRUD for people, fundis (optional business details), proper
 
 Payments are simulated, emails go to the local log, files stay on local disk, and the queue uses MySQL. No Redis or external integration credentials are required.
 
+## Admin reports
+
+Sign in as admin and choose **Reports**. View jobs, newly added fundis, newly added clients, and reported job value with inclusive date filters and CSV export. The screen shows 25 rows per page; downloads include all matching rows. Amounts use KES and represent fundi-reported invoice totals, including disputed work, rather than payments collected. Dates use Africa/Nairobi. See [report definitions](docs/CRUD.md#admin-reporting--approved-1-december-2026).
+
+For an existing checkout, pull `tradie-crud` and run `npm run build` inside `web`. Reporting needs no migration or reseeding.
+
 ## Clone and run
 
 Install PHP **8.4+** (pdo_mysql, mbstring, xml, curl, fileinfo, openssl, zip, bcmath), Composer 2, Node.js **22.13+**, npm, Git and MySQL **8.4**.

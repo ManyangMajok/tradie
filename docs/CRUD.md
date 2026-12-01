@@ -55,3 +55,19 @@ Leaflet 1.9 provides user-requested pin placement and a selectable discovery map
 Saved property-to-base distances order local candidates nearest first, then rating, with unknown distances last. For alternatives, saved-pin distances are preferred per candidate; area estimates remain a labelled fallback. This approved ordering supersedes the earlier rating-only local sort. All eligibility and explicit-choice travel confirmation stay unchanged. Local results never mix in outside-area alternatives.
 
 Discovery maps load automatically with fundi results; pin-editing forms retain their Open map control. Maps include attribution, allow keyboard navigation, and retain list/coordinate entry alternatives. No browser automation or tile scraping is used for verification. Leaflet and styles are bundled locally; the only map service is configurable tile delivery. Existing records remain unpinned until a user saves coordinates. Migration 000003 is incremental.
+
+
+## Admin reporting — approved 1 December 2026
+
+Active admins can open **Reports** at `/admin/reports` and download `/admin/reports/export`. Clients, fundis and suspended admins cannot access either endpoint. This is a read-only reporting feature; it adds no database tables or external services.
+
+The `report` query parameter accepts `jobs`, `fundis`, `clients` or `value`. `from` and `to` accept YYYY-MM-DD, with the end date on or after the start date. Defaults cover the last 30 calendar days including today. Dates include both boundary days in the demo's Africa/Nairobi timezone.
+
+- Jobs: records created during the period, with client, current assigned fundi, trade and current status.
+- Fundis: tradie user accounts created during the period, including those with no business/profile, with current optional business details, status and ratings.
+- Clients: member accounts created during the period, with contact details, current status and property count.
+- Reported job value: completion reports submitted during the period, showing job, fundi, client, current job status and invoice total in KES. Totals sum integer `invoice_total_cents`; they include disputed jobs and are not collected payments or platform revenue. Historical reports are retained when a related account is deleted, with unavailable contact names labelled accordingly.
+
+Summary cards use the same period across all four reports. Account lists exclude soft-deleted users. Statuses, ratings and property counts are current snapshots, not reconstructions of their state at the period end. Screen tables paginate by 25 rows. CSV downloads include all filtered rows in the same order and columns, with dates in the filename, timezone in the date column heading and a UTF-8 marker for Excel. Exports use bounded database chunks, protect spreadsheet formula cells and contain only the displayed report columns, not credentials or private document paths.
+
+To use: sign in as admin, open Reports, select a report and dates, then Apply filters. Export downloads the currently applied report, not unsubmitted filter changes. No migration or reseed is required; after pulling, run `npm run build` from `web` and restart the app if necessary.
